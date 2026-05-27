@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import { formatDate } from '@/helpers/dates';
@@ -59,7 +60,7 @@ const CompactNewsCard = ({ news, onPress }: Props) => {
   );
 };
 
-export default CompactNewsCard;
+export default memo(CompactNewsCard);
 
 const styles = StyleSheet.create({
   card: {

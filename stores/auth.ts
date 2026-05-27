@@ -5,6 +5,7 @@ import { mockUsers } from '@/constants/mockCredentials';
 import type { AuthStatus, Credentials, MockUser, User } from '@/models/auth';
 import { useFavoritesStore } from './favorites';
 import { useNewsStore } from './news';
+import { useUsersStore } from './users';
 
 type RegisterInput = {
   name: string;
@@ -83,6 +84,7 @@ export const useAuthStore = create<AuthState>()(
       },
       logout: () => {
         useNewsStore.getState().reset();
+        useUsersStore.getState().reset();
         useFavoritesStore.getState().clear();
         set({ user: null, isAuthenticated: false, status: 'idle', error: null });
       },

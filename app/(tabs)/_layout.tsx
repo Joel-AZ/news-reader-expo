@@ -31,12 +31,12 @@ const TabsLayout = () => {
         }}
       />
       <Tabs.Screen
-        name="saved"
+        name="favorites"
         options={{
-          title: t('tabs.saved'),
+          title: t('tabs.favorites'),
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons
-              name={focused ? 'bookmark' : 'bookmark-outline'}
+              name={focused ? 'heart' : 'heart-outline'}
               color={color}
               size={size}
             />

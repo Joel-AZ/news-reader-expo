@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -15,9 +16,8 @@ import SearchBar from '@/components/common/SearchBar';
 import CategoryChips, {
   type CategoryOption,
 } from '@/components/common/CategoryChips';
-import AnimatedCard from '@/components/news/AnimatedCard';
-import CompactNewsCard from '@/components/news/CompactNewsCard';
 import FeaturedCard from '@/components/news/FeaturedCard';
+import NewsListItem from '@/components/news/NewsListItem';
 import {
   CATEGORY_ICONS,
   CATEGORY_IDS,
@@ -82,24 +82,34 @@ const HomeScreen = () => {
   const isInitialLoading = status === 'loading' && items.length === 0;
   const isRefreshing = status === 'loading' && items.length > 0;
 
-  const openDetail = (id: number) => router.push(`/news/${id}`);
+  const openDetail = useCallback((id: number) => router.push(`/news/${id}`), []);
+  const openFavorites = useCallback(() => router.push('/favorites'), []);
+  const onRefresh = useCallback(() => fetchNews(true), [fetchNews]);
+
+  const keyExtractor = useCallback((item: News) => String(item.id), []);
+  const renderItem = useCallback(
+    ({ item, index }: { item: News; index: number }) => (
+      <NewsListItem news={item} index={index} onOpen={openDetail} />
+    ),
+    [openDetail],
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <FlatList
         data={rest}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item, index }: { item: News; index: number }) => (
-          <AnimatedCard index={index}>
-            <CompactNewsCard news={item} onPress={() => openDetail(item.id)} />
-          </AnimatedCard>
-        )}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Separator}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
-            onRefresh={() => fetchNews(true)}
+            onRefresh={onRefresh}
             tintColor={colors.primary}
           />
         }
@@ -117,7 +127,7 @@ const HomeScreen = () => {
             featured={featured}
             featuredCategoryLabel={featured ? t(`categories.${getCategoryId(featured.id)}`) : ''}
             onOpenDetail={openDetail}
-            onOpenSaved={() => router.push('/saved')}
+            onOpenFavorites={openFavorites}
             hasRest={rest.length > 0}
             t={t}
           />
@@ -154,7 +164,7 @@ type HeaderProps = {
   featured: News | null;
   featuredCategoryLabel: string;
   onOpenDetail: (id: number) => void;
-  onOpenSaved: () => void;
+  onOpenFavorites: () => void;
   hasRest: boolean;
   t: (key: string, params?: Record<string, unknown>) => string;
 };
@@ -172,7 +182,7 @@ const Header = ({
   featured,
   featuredCategoryLabel,
   onOpenDetail,
-  onOpenSaved,
+  onOpenFavorites,
   hasRest,
   t,
 }: HeaderProps) => {
@@ -186,7 +196,7 @@ const Header = ({
           accessibilityRole="button"
           accessibilityLabel={t('favorites.title')}
           hitSlop={8}
-          onPress={onOpenSaved}
+          onPress={onOpenFavorites}
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
         >
           <Ionicons name="heart-outline" size={20} color={colors.text} />
