@@ -1,4 +1,9 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import {
+  Stack,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -10,45 +15,52 @@ const RootLayout = () => {
   return (
     <AppProviders>
       <StatusBar style="dark" />
-      <RootNavigator />
+      <Stack screenOptions={{ headerShown: false }} />
+      <AuthGate />
     </AppProviders>
   );
 };
 
 export default RootLayout;
 
-const RootNavigator = () => {
+const AuthGate = () => {
   const router = useRouter();
   const segments = useSegments();
+  const navState = useRootNavigationState();
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
+  const navigatorReady = !!navState?.key;
+
   useEffect(() => {
-    if (!hasHydrated) return;
-    const inAuthGroup = segments[0] === 'auth';
-    if (!isAuthenticated && !inAuthGroup) {
-      router.replace('/auth/login');
-    } else if (isAuthenticated && inAuthGroup) {
-      router.replace('/');
-    }
-  }, [hasHydrated, isAuthenticated, segments, router]);
+    if (!hasHydrated || !navigatorReady) return;
 
-  if (!hasHydrated) {
-    return (
-      <View style={styles.splash}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
+    const id = setTimeout(() => {
+      const inAuthGroup = segments[0] === 'auth';
+      if (!isAuthenticated && !inAuthGroup) {
+        router.replace('/auth/login');
+      } else if (isAuthenticated && inAuthGroup) {
+        router.replace('/');
+      }
+    }, 0);
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+    return () => clearTimeout(id);
+  }, [hasHydrated, navigatorReady, isAuthenticated, segments, router]);
+
+  if (hasHydrated) return null;
+
+  return (
+    <View style={styles.splash} pointerEvents="auto">
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
 };
 
 const styles = StyleSheet.create({
   splash: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });
