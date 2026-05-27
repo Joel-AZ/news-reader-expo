@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -24,7 +25,6 @@ type FieldErrors = Partial<Record<'email' | 'password', string>>;
 export default function LoginScreen() {
   const t = useT();
   const login = useAuthStore((s) => s.login);
-  const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
   const status = useAuthStore((s) => s.status);
   const storeErrorKey = useAuthStore((s) => s.error);
   const clearError = useAuthStore((s) => s.clearError);
@@ -141,20 +141,12 @@ export default function LoginScreen() {
               onPress={handleSubmit}
             />
 
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>{t('login.or')}</Text>
-              <View style={styles.dividerLine} />
+            <View style={styles.linkRow}>
+              <Text style={styles.linkText}>{t('login.noAccount')}</Text>
+              <Pressable hitSlop={8} onPress={() => router.push('/auth/register')}>
+                <Text style={styles.link}>{t('login.signUp')}</Text>
+              </Pressable>
             </View>
-
-            <Button
-              variant="ghost"
-              label={t('login.guest')}
-              onPress={loginAsGuest}
-              leftIcon={
-                <Ionicons name="person-outline" size={18} color={colors.primary} />
-              }
-            />
           </View>
 
           <Text style={styles.terms}>
@@ -215,20 +207,21 @@ const styles = StyleSheet.create({
     color: colors.danger,
     flex: 1,
   },
-  divider: {
+  linkRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: spacing.md,
-    marginVertical: spacing.xs,
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  dividerText: {
+  linkText: {
     ...typography.caption,
     color: colors.textMuted,
+  },
+  link: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
   },
   terms: {
     ...typography.caption,

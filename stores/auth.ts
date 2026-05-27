@@ -2,7 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mockUsers } from '@/constants/mockCredentials';
-import type { AuthStatus, Credentials, User } from '@/models/auth';
+import type { AuthStatus, Credentials, MockUser, User } from '@/models/auth';
+import { useFavoritesStore } from './favorites';
+import { useNewsStore } from './news';
+
+type RegisterInput = {
+  name: string;
+  email: string;
+  password: string;
+};
 
 type AuthState = {
   user: User | null;
@@ -10,34 +18,34 @@ type AuthState = {
   status: AuthStatus;
   error: string | null;
   hasHydrated: boolean;
+  registeredUsers: MockUser[];
   login: (credentials: Credentials) => Promise<boolean>;
-  loginAsGuest: () => void;
+  register: (input: RegisterInput) => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
   setHasHydrated: (value: boolean) => void;
 };
 
-const GUEST_USER: User = {
-  id: 'guest',
-  name: 'Guest',
-  email: 'guest@news.app',
-};
-
 const SIMULATED_LATENCY_MS = 500;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       isAuthenticated: false,
       status: 'idle',
       error: null,
       hasHydrated: false,
+      registeredUsers: [],
       login: async ({ email, password }) => {
         set({ status: 'loading', error: null });
-        await new Promise((resolve) => setTimeout(resolve, SIMULATED_LATENCY_MS));
-        const match = mockUsers.find(
-          (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password,
+        await sleep(SIMULATED_LATENCY_MS);
+        const normalized = email.trim().toLowerCase();
+        const pool = [...mockUsers, ...get().registeredUsers];
+        const match = pool.find(
+          (u) => u.email.toLowerCase() === normalized && u.password === password,
         );
         if (!match) {
           set({ status: 'error', error: 'login.errors.invalidCredentials' });
@@ -47,9 +55,37 @@ export const useAuthStore = create<AuthState>()(
         set({ user, isAuthenticated: true, status: 'idle', error: null });
         return true;
       },
-      loginAsGuest: () =>
-        set({ user: GUEST_USER, isAuthenticated: true, status: 'idle', error: null }),
-      logout: () => set({ user: null, isAuthenticated: false, status: 'idle', error: null }),
+      register: async ({ name, email, password }) => {
+        set({ status: 'loading', error: null });
+        await sleep(SIMULATED_LATENCY_MS);
+        const normalized = email.trim().toLowerCase();
+        const pool = [...mockUsers, ...get().registeredUsers];
+        if (pool.some((u) => u.email.toLowerCase() === normalized)) {
+          set({ status: 'error', error: 'register.errors.emailTaken' });
+          return false;
+        }
+        const newUser: MockUser = {
+          id: `u_${Date.now()}`,
+          name: name.trim(),
+          email: normalized,
+          password,
+        };
+        const registeredUsers = [...get().registeredUsers, newUser];
+        const { password: _pw, ...user } = newUser;
+        set({
+          registeredUsers,
+          user,
+          isAuthenticated: true,
+          status: 'idle',
+          error: null,
+        });
+        return true;
+      },
+      logout: () => {
+        useNewsStore.getState().reset();
+        useFavoritesStore.getState().clear();
+        set({ user: null, isAuthenticated: false, status: 'idle', error: null });
+      },
       clearError: () => set({ error: null }),
       setHasHydrated: (value) => set({ hasHydrated: value }),
     }),
@@ -59,6 +95,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,
+        registeredUsers: state.registeredUsers,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

@@ -1,22 +1,37 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colors } from '@/constants/theme';
 import { AppProviders } from '@/providers/AppProviders';
 import { useAuthStore } from '@/stores/auth';
 
-export default function RootLayout() {
+const RootLayout = () => {
   return (
     <AppProviders>
       <StatusBar style="dark" />
       <RootNavigator />
     </AppProviders>
   );
-}
+};
 
-function RootNavigator() {
+export default RootLayout;
+
+const RootNavigator = () => {
+  const router = useRouter();
+  const segments = useSegments();
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    const inAuthGroup = segments[0] === 'auth';
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/auth/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/');
+    }
+  }, [hasHydrated, isAuthenticated, segments, router]);
 
   if (!hasHydrated) {
     return (
@@ -26,17 +41,8 @@ function RootNavigator() {
     );
   }
 
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isAuthenticated}>
-        <Stack.Screen name="index" />
-      </Stack.Protected>
-      <Stack.Protected guard={!isAuthenticated}>
-        <Stack.Screen name="auth" />
-      </Stack.Protected>
-    </Stack>
-  );
-}
+  return <Stack screenOptions={{ headerShown: false }} />;
+};
 
 const styles = StyleSheet.create({
   splash: {
