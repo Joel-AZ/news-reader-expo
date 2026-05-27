@@ -16,6 +16,7 @@ import SearchBar from '@/components/common/SearchBar';
 import CategoryChips, {
   type CategoryOption,
 } from '@/components/common/CategoryChips';
+import AnimatedCard from '@/components/news/AnimatedCard';
 import FeaturedCard from '@/components/news/FeaturedCard';
 import NewsCardSkeleton from '@/components/news/NewsCardSkeleton';
 import NewsListItem from '@/components/news/NewsListItem';
@@ -258,12 +259,14 @@ const Header = ({
       />
 
       {featured && featuredCategoryId ? (
-        <FeaturedCard
-          news={featured}
-          categoryLabel={t(`categories.${featuredCategoryId}`)}
-          categoryColor={CATEGORY_COLORS[featuredCategoryId]}
-          onPress={() => onOpenDetail(featured.id)}
-        />
+        <AnimatedCard key={`featured-${featured.id}`} index={0}>
+          <FeaturedCard
+            news={featured}
+            categoryLabel={t(`categories.${featuredCategoryId}`)}
+            categoryColor={CATEGORY_COLORS[featuredCategoryId]}
+            onPress={() => onOpenDetail(featured.id)}
+          />
+        </AnimatedCard>
       ) : null}
 
       {trending.length > 0 ? (
@@ -274,13 +277,14 @@ const Header = ({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.trendingScroll}
           >
-            {trending.map((item) => (
-              <TrendingCard
-                key={item.id}
-                news={item}
-                categoryLabel={t(`categories.${getCategoryId(item.id)}`)}
-                onOpen={onOpenDetail}
-              />
+            {trending.map((item, idx) => (
+              <AnimatedCard key={item.id} index={idx + 1}>
+                <TrendingCard
+                  news={item}
+                  categoryLabel={t(`categories.${getCategoryId(item.id)}`)}
+                  onOpen={onOpenDetail}
+                />
+              </AnimatedCard>
             ))}
           </ScrollView>
         </View>
