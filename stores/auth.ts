@@ -3,7 +3,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mockUsers } from '@/constants/mockCredentials';
 import type { AuthStatus, Credentials, MockUser, User } from '@/models/auth';
+import { useCommentsStore } from './comments';
 import { useFavoritesStore } from './favorites';
+import type { DictKey } from './locale';
 import { useNewsStore } from './news';
 import { useUsersStore } from './users';
 
@@ -17,7 +19,7 @@ type AuthState = {
   user: User | null;
   isAuthenticated: boolean;
   status: AuthStatus;
-  error: string | null;
+  error: DictKey | null;
   hasHydrated: boolean;
   registeredUsers: MockUser[];
   login: (credentials: Credentials) => Promise<boolean>;
@@ -85,6 +87,7 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         useNewsStore.getState().reset();
         useUsersStore.getState().reset();
+        useCommentsStore.getState().reset();
         useFavoritesStore.getState().clear();
         set({ user: null, isAuthenticated: false, status: 'idle', error: null });
       },

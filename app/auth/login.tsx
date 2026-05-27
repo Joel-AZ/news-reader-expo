@@ -18,9 +18,9 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { colors, radius, shadows, spacing, typography } from '@/constants/theme';
 import { loginSchema } from '@/helpers/validators';
 import { useAuthStore } from '@/stores/auth';
-import { useT } from '@/stores/locale';
+import { useT, type DictKey } from '@/stores/locale';
 
-type FieldErrors = Partial<Record<'email' | 'password', string>>;
+type FieldErrors = Partial<Record<'email' | 'password', DictKey>>;
 
 export default function LoginScreen() {
   const t = useT();
@@ -52,7 +52,7 @@ export default function LoginScreen() {
       const inner = (err as { inner?: { path?: string; message: string }[] }).inner ?? [];
       inner.forEach(({ path, message }) => {
         if (path && !fieldErrors[path as keyof FieldErrors]) {
-          fieldErrors[path as keyof FieldErrors] = message;
+          fieldErrors[path as keyof FieldErrors] = message as DictKey;
         }
       });
       setErrors(fieldErrors);

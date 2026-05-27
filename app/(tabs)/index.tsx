@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -17,19 +17,25 @@ import CategoryChips, {
   type CategoryOption,
 } from '@/components/common/CategoryChips';
 import FeaturedCard from '@/components/news/FeaturedCard';
+import NewsCardSkeleton from '@/components/news/NewsCardSkeleton';
 import NewsListItem from '@/components/news/NewsListItem';
+import TrendingCard from '@/components/news/TrendingCard';
 import {
+  CATEGORY_COLORS,
   CATEGORY_ICONS,
   CATEGORY_IDS,
   getCategoryId,
   type CategoryId,
 } from '@/constants/categories';
 import { colors, radius, spacing, typography } from '@/constants/theme';
+import { getTimeOfDay } from '@/helpers/dates';
+import { useHydratedFetch } from '@/hooks/useHydratedFetch';
 import type { News } from '@/models/news';
 import { useAuthStore } from '@/stores/auth';
 import { useFavoritesStore } from '@/stores/favorites';
-import { useT } from '@/stores/locale';
+import { useT, type Translate } from '@/stores/locale';
 import { useNewsStore } from '@/stores/news';
+import { useUsersStore } from '@/stores/users';
 
 const HomeScreen = () => {
   const t = useT();
@@ -41,13 +47,14 @@ const HomeScreen = () => {
   const fetchNews = useNewsStore((s) => s.fetch);
   const hasHydrated = useNewsStore((s) => s.hasHydrated);
 
+  const fetchUsers = useUsersStore((s) => s.fetch);
+  const usersHydrated = useUsersStore((s) => s.hasHydrated);
+
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState<CategoryId | null>(null);
 
-  useEffect(() => {
-    if (!hasHydrated) return;
-    fetchNews();
-  }, [hasHydrated, fetchNews]);
+  useHydratedFetch(hasHydrated, fetchNews);
+  useHydratedFetch(usersHydrated, fetchUsers);
 
   const categoryOptions = useMemo<CategoryOption[]>(
     () =>
@@ -77,7 +84,8 @@ const HomeScreen = () => {
 
   const showFeatured = !query.trim() && filtered.length > 0;
   const featured = showFeatured ? filtered[0] : null;
-  const rest = featured ? filtered.slice(1) : filtered;
+  const trending = showFeatured ? filtered.slice(1, 6) : [];
+  const rest = showFeatured ? filtered.slice(1 + trending.length) : filtered;
 
   const isInitialLoading = status === 'loading' && items.length === 0;
   const isRefreshing = status === 'loading' && items.length > 0;
@@ -125,7 +133,7 @@ const HomeScreen = () => {
             categoryOptions={categoryOptions}
             allCategoriesLabel={t('home.allCategories')}
             featured={featured}
-            featuredCategoryLabel={featured ? t(`categories.${getCategoryId(featured.id)}`) : ''}
+            trending={trending}
             onOpenDetail={openDetail}
             onOpenFavorites={openFavorites}
             hasRest={rest.length > 0}
@@ -137,7 +145,6 @@ const HomeScreen = () => {
             status={status}
             query={query}
             categoryId={categoryId}
-            loadingLabel={t('common.loading')}
             errorLabel={t('common.errorFetch')}
             emptyLabel={t('home.empty')}
             noResultsLabel={t('home.noResults', { query })}
@@ -162,11 +169,11 @@ type HeaderProps = {
   categoryOptions: CategoryOption[];
   allCategoriesLabel: string;
   featured: News | null;
-  featuredCategoryLabel: string;
+  trending: News[];
   onOpenDetail: (id: number) => void;
   onOpenFavorites: () => void;
   hasRest: boolean;
-  t: (key: string, params?: Record<string, unknown>) => string;
+  t: Translate;
 };
 
 const Header = ({
@@ -180,18 +187,44 @@ const Header = ({
   categoryOptions,
   allCategoriesLabel,
   featured,
-  featuredCategoryLabel,
+  trending,
   onOpenDetail,
   onOpenFavorites,
   hasRest,
   t,
 }: HeaderProps) => {
+  const timeOfDay = getTimeOfDay();
+  const greetingKey =
+    timeOfDay === 'morning'
+      ? 'home.greetingMorning'
+      : timeOfDay === 'afternoon'
+        ? 'home.greetingAfternoon'
+        : 'home.greetingEvening';
+
+  const featuredCategoryId = featured ? getCategoryId(featured.id) : null;
+
   return (
     <View style={styles.header}>
       <View style={styles.topRow}>
-        <Text style={styles.greeting}>
-          {t('home.greeting', { name: name ?? '' })}
-        </Text>
+        <View style={styles.greetingBlock}>
+          <Text style={styles.greeting}>
+            {t(greetingKey, { name: name ?? '' })}
+          </Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statPill}>
+              <Ionicons name="newspaper-outline" size={13} color={colors.primary} />
+              <Text style={styles.statPillText}>
+                {t('home.statsStories', { value: count })}
+              </Text>
+            </View>
+            <View style={styles.statPill}>
+              <Ionicons name="heart" size={13} color={colors.danger} />
+              <Text style={styles.statPillText}>
+                {t('home.statsSaved', { value: favoritesCount })}
+              </Text>
+            </View>
+          </View>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('favorites.title')}
@@ -208,10 +241,7 @@ const Header = ({
         </Pressable>
       </View>
 
-      <View style={styles.titleBlock}>
-        <Text style={styles.title}>{t('home.title')}</Text>
-        <Text style={styles.subtitleCount}>{t('home.count', { value: count })}</Text>
-      </View>
+      <Text style={styles.title}>{t('home.title')}</Text>
 
       <SearchBar
         value={query}
@@ -227,12 +257,33 @@ const Header = ({
         allOption={{ id: 'all', label: allCategoriesLabel }}
       />
 
-      {featured ? (
+      {featured && featuredCategoryId ? (
         <FeaturedCard
           news={featured}
-          categoryLabel={featuredCategoryLabel}
+          categoryLabel={t(`categories.${featuredCategoryId}`)}
+          categoryColor={CATEGORY_COLORS[featuredCategoryId]}
           onPress={() => onOpenDetail(featured.id)}
         />
+      ) : null}
+
+      {trending.length > 0 ? (
+        <View style={styles.trendingSection}>
+          <Text style={styles.sectionTitle}>{t('home.trending')}</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.trendingScroll}
+          >
+            {trending.map((item) => (
+              <TrendingCard
+                key={item.id}
+                news={item}
+                categoryLabel={t(`categories.${getCategoryId(item.id)}`)}
+                onOpen={onOpenDetail}
+              />
+            ))}
+          </ScrollView>
+        </View>
       ) : null}
 
       {featured && hasRest ? (
@@ -248,7 +299,6 @@ type EmptyStateProps = {
   status: 'idle' | 'loading' | 'success' | 'error';
   query: string;
   categoryId: CategoryId | null;
-  loadingLabel: string;
   errorLabel: string;
   emptyLabel: string;
   noResultsLabel: string;
@@ -259,7 +309,6 @@ const EmptyState = ({
   status,
   query,
   categoryId,
-  loadingLabel,
   errorLabel,
   emptyLabel,
   noResultsLabel,
@@ -267,9 +316,11 @@ const EmptyState = ({
 }: EmptyStateProps) => {
   if (initialLoading) {
     return (
-      <View style={styles.empty}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={styles.emptyText}>{loadingLabel}</Text>
+      <View style={styles.skeletonList}>
+        <NewsCardSkeleton variant="featured" />
+        <NewsCardSkeleton variant="compact" />
+        <NewsCardSkeleton variant="compact" />
+        <NewsCardSkeleton variant="compact" />
       </View>
     );
   }
@@ -285,7 +336,9 @@ const EmptyState = ({
     return (
       <View style={styles.empty}>
         <Ionicons name="search-outline" size={32} color={colors.textMuted} />
-        <Text style={styles.emptyText}>{query.trim() ? noResultsLabel : emptyLabel}</Text>
+        <Text style={styles.emptyText}>
+          {query.trim() ? noResultsLabel : emptyLabel}
+        </Text>
       </View>
     );
   }
@@ -313,14 +366,38 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  greetingBlock: {
+    flex: 1,
+    gap: spacing.sm,
   },
   greeting: {
     ...typography.heading,
     color: colors.text,
-    flex: 1,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  statPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    backgroundColor: colors.background,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  statPillText: {
+    ...typography.caption,
+    color: colors.text,
+    fontWeight: '600',
   },
   action: {
     width: 42,
@@ -354,17 +431,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  titleBlock: {
-    gap: spacing.xs,
-  },
   title: {
     fontSize: 36,
     fontWeight: '800',
     color: colors.text,
   },
-  subtitleCount: {
-    ...typography.body,
-    color: colors.textMuted,
+  trendingSection: {
+    gap: spacing.sm,
+  },
+  trendingScroll: {
+    gap: spacing.sm,
+    paddingRight: spacing.lg,
   },
   sectionTitle: {
     ...typography.heading,
@@ -373,6 +450,9 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: spacing.sm,
+  },
+  skeletonList: {
+    gap: spacing.sm,
   },
   empty: {
     flex: 1,

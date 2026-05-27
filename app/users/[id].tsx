@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,14 +12,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usersApi } from '@/api/users';
 import Avatar from '@/components/common/Avatar';
+import { ListDivider, ListRow, ListSection } from '@/components/common/ListSection';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import { formatDate } from '@/helpers/dates';
 import { openLink, type LinkScheme } from '@/helpers/links';
 import type { ApiUser } from '@/models/user';
 import { useT } from '@/stores/locale';
 import { useUsersStore } from '@/stores/users';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const UserDetail = () => {
   const t = useT();
@@ -49,7 +47,7 @@ const UserDetail = () => {
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
-    else router.replace('/users');
+    else router.replace('/');
   };
 
   if (loading) {
@@ -112,118 +110,66 @@ const UserDetail = () => {
           </Text>
         </View>
 
-        <Section title={t('userDetail.contact')}>
-          <InfoRow
+        <ListSection title={t('userDetail.contact')}>
+          <ListRow
             icon="call-outline"
             label={t('userDetail.phone')}
             value={user.phone}
             onPress={() => handleOpen('tel', user.phone)}
           />
-          <Divider />
-          <InfoRow
+          <ListDivider />
+          <ListRow
             icon="mail-outline"
             label={t('userDetail.email')}
             value={user.email}
             onPress={() => handleOpen('mailto', user.email)}
           />
-          <Divider />
-          <InfoRow
+          <ListDivider />
+          <ListRow
             icon="globe-outline"
             label={t('userDetail.website')}
             value={user.website}
             onPress={() => handleOpen('web', user.website)}
           />
-        </Section>
+        </ListSection>
 
-        <Section title={t('userDetail.company')}>
-          <InfoRow
+        <ListSection title={t('userDetail.company')}>
+          <ListRow
             icon="business-outline"
             label={user.company.name}
             value={user.company.catchPhrase}
           />
-          <Divider />
-          <InfoRow
+          <ListDivider />
+          <ListRow
             icon="briefcase-outline"
             label={t('userDetail.about')}
             value={user.company.bs}
           />
-        </Section>
+        </ListSection>
 
-        <Section title={t('userDetail.address')}>
-          <InfoRow
-            icon="location-outline"
-            label={addressLine}
-            value={cityLine}
-          />
-        </Section>
+        <ListSection title={t('userDetail.address')}>
+          <ListRow icon="location-outline" label={addressLine} value={cityLine} />
+        </ListSection>
 
-        <Section title={t('userDetail.about')}>
-          <InfoRow
+        <ListSection title={t('userDetail.about')}>
+          <ListRow
             icon="calendar-outline"
             label={t('userDetail.birthDate')}
             value={formatDate(user.birthDate)}
           />
-          <Divider />
-          <InfoRow
+          <ListDivider />
+          <ListRow
             icon="at-outline"
             label={t('userDetail.username')}
             value={user.login.username}
           />
-        </Section>
+        </ListSection>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 export default UserDetail;
-
-type SectionProps = {
-  title: string;
-  children: ReactNode;
-};
-
-const Section = ({ title, children }: SectionProps) => (
-  <View style={styles.section}>
-    <Text style={styles.sectionLabel}>{title}</Text>
-    <View style={styles.sectionCard}>{children}</View>
-  </View>
-);
-
-type InfoRowProps = {
-  icon: IconName;
-  label: string;
-  value: string;
-  onPress?: () => void;
-};
-
-const InfoRow = ({ icon, label, value, onPress }: InfoRowProps) => {
-  const isTappable = !!onPress;
-  return (
-    <Pressable
-      accessibilityRole={isTappable ? 'button' : undefined}
-      onPress={onPress}
-      disabled={!isTappable}
-      style={({ pressed }) => [styles.row, pressed && isTappable && styles.rowPressed]}
-    >
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={18} color={colors.primary} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.rowLabel} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text style={styles.rowValue} numberOfLines={2}>
-          {value}
-        </Text>
-      </View>
-      {isTappable ? (
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      ) : null}
-    </Pressable>
-  );
-};
-
-const Divider = () => <View style={styles.divider} />;
 
 const styles = StyleSheet.create({
   safe: {
@@ -300,59 +246,5 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     marginTop: spacing.xs,
-  },
-  section: {
-    gap: spacing.sm,
-  },
-  sectionLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    fontWeight: '600',
-    paddingHorizontal: spacing.xs,
-  },
-  sectionCard: {
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-  },
-  rowPressed: {
-    backgroundColor: colors.surface,
-  },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  rowLabel: {
-    ...typography.bodyStrong,
-    color: colors.text,
-  },
-  rowValue: {
-    ...typography.caption,
-    color: colors.textMuted,
-    lineHeight: 18,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginLeft: spacing.md + 32 + spacing.md,
   },
 });

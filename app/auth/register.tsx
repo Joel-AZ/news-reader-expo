@@ -18,10 +18,10 @@ import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { colors, radius, shadows, spacing, typography } from '@/constants/theme';
 import { registerSchema } from '@/helpers/validators';
 import { useAuthStore } from '@/stores/auth';
-import { useT } from '@/stores/locale';
+import { useT, type DictKey } from '@/stores/locale';
 
 type Field = 'name' | 'email' | 'password' | 'confirm';
-type FieldErrors = Partial<Record<Field, string>>;
+type FieldErrors = Partial<Record<Field, DictKey>>;
 
 export default function RegisterScreen() {
   const t = useT();
@@ -56,7 +56,7 @@ export default function RegisterScreen() {
       const inner = (err as { inner?: { path?: string; message: string }[] }).inner ?? [];
       inner.forEach(({ path, message }) => {
         if (path && !fieldErrors[path as Field]) {
-          fieldErrors[path as Field] = message;
+          fieldErrors[path as Field] = message as DictKey;
         }
       });
       setErrors(fieldErrors);

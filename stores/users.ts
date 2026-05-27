@@ -2,14 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { usersApi } from '@/api/users';
+import { errorKey } from '@/helpers/errors';
 import type { ApiUser } from '@/models/user';
+import type { DictKey } from './locale';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 type UsersState = {
   items: ApiUser[];
   status: Status;
-  error: string | null;
+  error: DictKey | null;
   lastFetchedAt: number | null;
   hasHydrated: boolean;
   fetch: (force?: boolean) => Promise<void>;
@@ -37,8 +39,8 @@ export const useUsersStore = create<UsersState>()(
         try {
           const fetched = await usersApi.list();
           set({ items: fetched, status: 'success', lastFetchedAt: Date.now() });
-        } catch {
-          set({ status: 'error', error: 'common.errorFetch' });
+        } catch (e) {
+          set({ status: 'error', error: errorKey(e) });
         }
       },
       reset: () =>

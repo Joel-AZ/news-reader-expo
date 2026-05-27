@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, shadows, spacing, typography } from '@/constants/theme';
 import { formatDate } from '@/helpers/dates';
 import { calculateReadTime } from '@/helpers/text';
+import { useUserById } from '@/hooks/useUserById';
 import type { News } from '@/models/news';
 import { useT } from '@/stores/locale';
 import { FavoriteButton } from './FavoriteButton';
@@ -10,15 +11,18 @@ import { FavoriteButton } from './FavoriteButton';
 type Props = {
   news: News;
   categoryLabel: string;
+  categoryColor?: string;
   onPress?: () => void;
 };
 
-const FeaturedCard = ({ news, categoryLabel, onPress }: Props) => {
+const FeaturedCard = ({ news, categoryLabel, categoryColor, onPress }: Props) => {
   const t = useT();
+  const author = useUserById(news.userId);
   const minutes = calculateReadTime(news.content);
   const date = formatDate(news.publishedAt);
   const readTime = t('common.minRead', { value: minutes });
-  const metaParts = [date, readTime].filter(Boolean);
+  const authorName = author ? `${author.firstname} ${author.lastname}`.trim() : null;
+  const metaParts = [authorName, date, readTime].filter(Boolean);
 
   return (
     <Pressable
@@ -40,7 +44,12 @@ const FeaturedCard = ({ news, categoryLabel, onPress }: Props) => {
         </View>
       </View>
       <View style={styles.body}>
-        <View style={styles.categoryBadge}>
+        <View
+          style={[
+            styles.categoryBadge,
+            categoryColor ? { backgroundColor: categoryColor } : null,
+          ]}
+        >
           <Text style={styles.categoryText}>{categoryLabel}</Text>
         </View>
         <Text style={styles.title} numberOfLines={3}>

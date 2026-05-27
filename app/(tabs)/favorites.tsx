@@ -5,15 +5,21 @@ import { FlatList, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import NewsListItem from '@/components/news/NewsListItem';
 import { colors, spacing, typography } from '@/constants/theme';
+import { useHydratedFetch } from '@/hooks/useHydratedFetch';
 import type { News } from '@/models/news';
 import { useFavoritesStore } from '@/stores/favorites';
 import { useT } from '@/stores/locale';
 import { useNewsStore } from '@/stores/news';
+import { useUsersStore } from '@/stores/users';
 
 const FavoritesScreen = () => {
   const t = useT();
   const ids = useFavoritesStore((s) => s.ids);
   const items = useNewsStore((s) => s.items);
+  const fetchUsers = useUsersStore((s) => s.fetch);
+  const usersHydrated = useUsersStore((s) => s.hasHydrated);
+
+  useHydratedFetch(usersHydrated, fetchUsers);
 
   const favorites = useMemo(() => {
     const idSet = new Set(ids);

@@ -13,9 +13,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { newsApi } from '@/api/news';
+import Avatar from '@/components/common/Avatar';
+import CommentsSection from '@/components/news/CommentsSection';
 import { FavoriteButton } from '@/components/news/FavoriteButton';
 import { colors, radius, shadows, spacing, typography } from '@/constants/theme';
 import { formatDate } from '@/helpers/dates';
+import { useUserById } from '@/hooks/useUserById';
 import type { News } from '@/models/news';
 import { useT } from '@/stores/locale';
 import { useNewsStore } from '@/stores/news';
@@ -33,6 +36,8 @@ const NewsDetail = () => {
   const [item, setItem] = useState<News | null>(cached);
   const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(false);
+
+  const author = useUserById(item?.userId);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -136,6 +141,25 @@ const NewsDetail = () => {
 
           <Text style={styles.title}>{item.title}</Text>
 
+          {author ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/users/${author.id}`)}
+              style={({ pressed }) => [styles.authorRow, pressed && styles.authorPressed]}
+            >
+              <Avatar name={`${author.firstname} ${author.lastname}`} size={36} />
+              <View style={styles.authorText}>
+                <Text style={styles.authorName} numberOfLines={1}>
+                  {`${author.firstname} ${author.lastname}`}
+                </Text>
+                <Text style={styles.authorUsername} numberOfLines={1}>
+                  @{author.login.username}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
+
           {item.publishedAt ? (
             <View style={styles.metaRow}>
               <Ionicons name="time-outline" size={16} color={colors.textMuted} />
@@ -146,6 +170,8 @@ const NewsDetail = () => {
           ) : null}
 
           <Text style={styles.content}>{item.content}</Text>
+
+          <CommentsSection postId={item.id} />
         </View>
       </Animated.ScrollView>
 
@@ -260,6 +286,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  authorPressed: {
+    opacity: 0.9,
+  },
+  authorText: {
+    flex: 1,
+    gap: 2,
+  },
+  authorName: {
+    ...typography.bodyStrong,
+    color: colors.text,
+  },
+  authorUsername: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
   },
   meta: {
     ...typography.caption,

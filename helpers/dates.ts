@@ -30,3 +30,12 @@ export const formatDate = (value?: string | null, locale?: string): string => {
     year: 'numeric',
   });
 };
+
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+
+export const getTimeOfDay = (now: Date = new Date()): TimeOfDay => {
+  const hour = now.getHours();
+  if (hour >= 6 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 20) return 'afternoon';
+  return 'evening';
+};

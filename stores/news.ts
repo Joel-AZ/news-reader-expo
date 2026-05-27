@@ -2,14 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { newsApi } from '@/api/news';
+import { errorKey } from '@/helpers/errors';
 import type { News } from '@/models/news';
+import type { DictKey } from './locale';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 type NewsState = {
   items: News[];
   status: Status;
-  error: string | null;
+  error: DictKey | null;
   lastFetchedAt: number | null;
   hasHydrated: boolean;
   fetch: (force?: boolean) => Promise<void>;
@@ -37,8 +39,8 @@ export const useNewsStore = create<NewsState>()(
         try {
           const fetched = await newsApi.list();
           set({ items: fetched, status: 'success', lastFetchedAt: Date.now() });
-        } catch {
-          set({ status: 'error', error: 'common.errorFetch' });
+        } catch (e) {
+          set({ status: 'error', error: errorKey(e) });
         }
       },
       reset: () =>

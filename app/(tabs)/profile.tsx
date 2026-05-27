@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Avatar from '@/components/common/Avatar';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { ListDivider, ListRow, ListSection } from '@/components/common/ListSection';
 import { getCategoryId } from '@/constants/categories';
 import { colors, radius, spacing, typography } from '@/constants/theme';
 import { useAuthStore } from '@/stores/auth';
@@ -59,29 +60,33 @@ const ProfileScreen = () => {
           />
         </View>
 
-        <Section title={t('profile.preferences')}>
-          <Row
+        <ListSection title={t('profile.preferences')}>
+          <ListRow
             icon="language-outline"
             label={t('profile.language')}
             right={<LanguageSwitcher />}
           />
-          <Divider />
-          <Row
+          <ListDivider />
+          <ListRow
             icon="notifications-outline"
             label={t('profile.notifications')}
-            right={<Badge label={t('profile.soon')} />}
+            right={
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{t('profile.soon')}</Text>
+              </View>
+            }
             disabled
           />
-        </Section>
+        </ListSection>
 
-        <Section title={t('profile.account')}>
-          <Row
+        <ListSection title={t('profile.account')}>
+          <ListRow
             icon="information-circle-outline"
             label={t('profile.about')}
             right={<Text style={styles.rowMeta}>{t('profile.appVersion')}</Text>}
             onPress={() => {}}
           />
-        </Section>
+        </ListSection>
 
         <Pressable
           accessibilityRole="button"
@@ -112,57 +117,6 @@ const StatCard = ({ icon, value, label }: StatCardProps) => (
     <Ionicons name={icon} size={20} color={colors.primary} />
     <Text style={styles.statValue}>{value}</Text>
     <Text style={styles.statLabel}>{label}</Text>
-  </View>
-);
-
-type SectionProps = {
-  title: string;
-  children: ReactNode;
-};
-
-const Section = ({ title, children }: SectionProps) => (
-  <View style={styles.section}>
-    <Text style={styles.sectionLabel}>{title}</Text>
-    <View style={styles.sectionCard}>{children}</View>
-  </View>
-);
-
-type RowProps = {
-  icon: IconName;
-  label: string;
-  right?: ReactNode;
-  onPress?: () => void;
-  disabled?: boolean;
-};
-
-const Row = ({ icon, label, right, onPress, disabled }: RowProps) => {
-  const isTappable = !!onPress && !disabled;
-  return (
-    <Pressable
-      accessibilityRole={isTappable ? 'button' : undefined}
-      onPress={isTappable ? onPress : undefined}
-      disabled={!isTappable}
-      style={({ pressed }) => [styles.row, pressed && isTappable && styles.rowPressed]}
-    >
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={18} color={colors.primary} />
-      </View>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <View style={styles.rowRight}>
-        {right}
-        {isTappable ? (
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        ) : null}
-      </View>
-    </Pressable>
-  );
-};
-
-const Divider = () => <View style={styles.divider} />;
-
-const Badge = ({ label }: { label: string }) => (
-  <View style={styles.badge}>
-    <Text style={styles.badgeText}>{label}</Text>
   </View>
 );
 
@@ -214,60 +168,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
-  section: {
-    gap: spacing.sm,
-  },
-  sectionLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    fontWeight: '600',
-    paddingHorizontal: spacing.xs,
-  },
-  sectionCard: {
-    backgroundColor: colors.background,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-  },
-  rowPressed: {
-    backgroundColor: colors.surface,
-  },
-  rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowLabel: {
-    ...typography.bodyStrong,
-    color: colors.text,
-    flex: 1,
-  },
-  rowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
   rowMeta: {
     ...typography.caption,
     color: colors.textMuted,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginLeft: spacing.md + 32 + spacing.md,
   },
   badge: {
     paddingHorizontal: spacing.sm,

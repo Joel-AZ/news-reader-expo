@@ -44,19 +44,6 @@ const TabsLayout = () => {
         }}
       />
       <Tabs.Screen
-        name="users"
-        options={{
-          title: t('tabs.users'),
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              name={focused ? 'people' : 'people-outline'}
-              color={color}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
